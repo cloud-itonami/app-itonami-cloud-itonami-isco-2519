@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-2519
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.isco2519softwareqa.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-2519")
+  (:iri-base "https://itonami.cloud/ns/isco-2519-software-qa#")
+
+  (class :isco-2519-software-qa/SoftwareDevIntake
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-2519-software-qa/DomainGovernedArtifact])
+    (:primary-key :isco-2519-software-qa/entityId)
+    (:required [:isco-2519-software-qa/entityId :isco-2519-software-qa/requestTitle :isco-2519-software-qa/requesterId :isco-2519-software-qa/submittedAt :isco-2519-software-qa/complexityScore :isco-2519-software-qa/isUrgent])
+    (:invariant "Every intake must carry a unique entityId and a non-empty requestTitle before transitioning to the advise state.")
+    (:meaning "Entry point actor that receives software QA requests and routes them into the cognitive pipeline."))
+
+  (class :isco-2519-software-qa/SoftwareDevAdvisor
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-2519-software-qa/DomainGovernedArtifact])
+    (:primary-key :isco-2519-software-qa/entityId)
+    (:required [:isco-2519-software-qa/entityId :isco-2519-software-qa/advisorModel :isco-2519-software-qa/recommendationText :isco-2519-software-qa/confidenceScore :isco-2519-software-qa/generatedAt :isco-2519-software-qa/requiresHumanReview])
+    (:invariant "An advisor recommendation must have a confidenceScore in [0.0, 1.0] and must set requiresHumanReview if confidenceScore < 0.7.")
+    (:meaning "Cognitive advisor actor implementing LLM-first reasoning for software QA recommendations."))
+
+  (class :isco-2519-software-qa/SoftwareDevGovernor
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-2519-software-qa/DomainGovernedArtifact])
+    (:primary-key :isco-2519-software-qa/entityId)
+    (:required [:isco-2519-software-qa/entityId :isco-2519-software-qa/policySetId :isco-2519-software-qa/governanceVerdict :isco-2519-software-qa/auditTrailId :isco-2519-software-qa/governedAt :isco-2519-software-qa/complianceScore])
+    (:invariant "A governor verdict of 'approve' requires complianceScore >= 0.85; otherwise the verdict must be 'hold' or 'reject'.")
+    (:meaning "Governance actor enforcing ISCO-08 compliance and policy constraints on advisor outputs."))
+
+  (class :isco-2519-software-qa/SoftwareDevDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-2519-software-qa/DomainGovernedArtifact])
+    (:primary-key :isco-2519-software-qa/entityId)
+    (:required [:isco-2519-software-qa/entityId :isco-2519-software-qa/decisionOutcome :isco-2519-software-qa/decidedBy :isco-2519-software-qa/decidedAt :isco-2519-software-qa/rationale :isco-2519-software-qa/escalationLevel])
+    (:invariant "A decision with outcome 'commit' must have a non-null decidedBy identifier and a decidedAt timestamp.")
+    (:meaning "Decision actor that finalizes commit, hold, or escalate outcomes after governance."))
+
+  (class :isco-2519-software-qa/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-2519-software-qa/DomainGovernedArtifact])
+    (:primary-key :isco-2519-software-qa/entityId)
+    (:required [:isco-2519-software-qa/entityId :isco-2519-software-qa/stateTransition :isco-2519-software-qa/actorId :isco-2519-software-qa/recordedAt :isco-2519-software-qa/checksum :isco-2519-software-qa/isImmutable])
+    (:invariant "Every audit entry must have isImmutable = true and a valid checksum; entries are never modified after append.")
+    (:meaning "Append-only audit ledger actor maintaining the immutable state-transition history."))
+
+  (class :isco-2519-software-qa/PhysicsProbeResult
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-2519-software-qa/DomainGovernedArtifact])
+    (:primary-key :isco-2519-software-qa/entityId)
+    (:required [:isco-2519-software-qa/entityId :isco-2519-software-qa/probeName :isco-2519-software-qa/measurementValue :isco-2519-software-qa/measuredAt :isco-2519-software-qa/exitCode :isco-2519-software-qa/probeSucceeded])
+    (:invariant "A probe result with exitCode = 2 must have probeSucceeded = false; exitCode = 0 requires probeSucceeded = true.")
+    (:meaning "Physical-AI probe actor that validates cognitive process behavior against process-physics solvers."))
+
+  (relation :isco-2519-software-qa/intakeToAdvisor
+    (:from :isco-2519-software-qa/SoftwareDevIntake)
+    (:to :isco-2519-software-qa/SoftwareDevAdvisor)
+    (:foreign-key :isco-2519-software-qa/entityId))
+
+  (relation :isco-2519-software-qa/advisorToGovernor
+    (:from :isco-2519-software-qa/SoftwareDevAdvisor)
+    (:to :isco-2519-software-qa/SoftwareDevGovernor)
+    (:foreign-key :isco-2519-software-qa/entityId))
+
+  (relation :isco-2519-software-qa/governorToDecision
+    (:from :isco-2519-software-qa/SoftwareDevGovernor)
+    (:to :isco-2519-software-qa/SoftwareDevDecision)
+    (:foreign-key :isco-2519-software-qa/entityId))
+
+  (relation :isco-2519-software-qa/decisionToAuditEntry
+    (:from :isco-2519-software-qa/SoftwareDevDecision)
+    (:to :isco-2519-software-qa/AuditLedgerEntry)
+    (:foreign-key :isco-2519-software-qa/entityId))
+
+  (relation :isco-2519-software-qa/governorToPhysicsProbe
+    (:from :isco-2519-software-qa/SoftwareDevGovernor)
+    (:to :isco-2519-software-qa/PhysicsProbeResult)
+    (:foreign-key :isco-2519-software-qa/entityId))
+
+  (action :isco-2519-software-qa/submit-qa-intake
+    (:target :isco-2519-software-qa/SoftwareDevIntake)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new SoftwareDevIntake record when a software QA or analysis request enters the ISCO-2519 cognitive pipeline."))
+
+  (action :isco-2519-software-qa/generate-advisory
+    (:target :isco-2519-software-qa/SoftwareDevAdvisor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Triggers the advisor node to produce a recommendation for a given intake, applying LLM-first cognitive reasoning."))
+
+  (action :isco-2519-software-qa/apply-governance
+    (:target :isco-2519-software-qa/SoftwareDevGovernor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Runs the governor node to apply ISCO-08 policy constraints and compliance checks to an advisor recommendation."))
+
+  (action :isco-2519-software-qa/record-decision
+    (:target :isco-2519-software-qa/SoftwareDevDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Finalizes a decision (commit, hold, or escalate) after governance, with optional human-approval interrupt."))
+
+  (action :isco-2519-software-qa/append-audit-entry
+    (:target :isco-2519-software-qa/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the audit ledger recording a state transition in the cognitive pipeline."))
+
+  (action :isco-2519-software-qa/run-physics-probe
+    (:target :isco-2519-software-qa/PhysicsProbeResult)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Executes a physics.edn probe via the physical-AI bot's process-physics solvers and records the measurement result."))
+
+)
